@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "CreatorFlow AI"
+version = "1.0.0"
+id = "artifacts/creator-flow"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24612
+
+[services.development]
+run = "pnpm --filter @workspace/creator-flow run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/creator-flow", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/creator-flow/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24612"
+BASE_PATH = "/"

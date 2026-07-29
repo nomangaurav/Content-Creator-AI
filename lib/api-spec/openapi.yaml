@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: CreatorFlow AI API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: content
+    description: Content generation and history
 paths:
   /healthz:
     get:
@@ -24,6 +26,122 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /content/generate:
+    post:
+      operationId: generateContent
+      tags: [content]
+      summary: Generate AI content
+      description: Generates multi-platform content for a given topic and selected platforms
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentGenerationInput"
+      responses:
+        "200":
+          description: Generated content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentGeneration"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /content/history:
+    get:
+      operationId: getContentHistory
+      tags: [content]
+      summary: Get content history
+      description: Returns paginated list of past content generations
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: number
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: number
+            default: 20
+      responses:
+        "200":
+          description: Content history list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentHistoryResponse"
+
+  /content/history/{id}:
+    get:
+      operationId: getContentHistoryItem
+      tags: [content]
+      summary: Get single history item
+      description: Returns a single content generation record by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Content generation record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentGeneration"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteContentHistoryItem
+      tags: [content]
+      summary: Delete history item
+      description: Deletes a content generation record by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /content/stats:
+    get:
+      operationId: getContentStats
+      tags: [content]
+      summary: Get content generation stats
+      description: Returns summary statistics for the dashboard (total generations, platform breakdown, recent activity)
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +152,137 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+
+    Platform:
+      type: string
+      enum:
+        - youtube
+        - instagram
+        - linkedin
+        - x
+
+    ContentGenerationInput:
+      type: object
+      required:
+        - topic
+        - platforms
+      properties:
+        topic:
+          type: string
+          minLength: 1
+          description: The topic or idea to create content about
+        platforms:
+          type: array
+          items:
+            $ref: "#/components/schemas/Platform"
+          description: Platforms to generate content for
+        tone:
+          type: ["string", "null"]
+          description: Optional tone/style preference
+
+    GeneratedSections:
+      type: object
+      properties:
+        videoHook:
+          type: ["string", "null"]
+        youtubeScript:
+          type: ["string", "null"]
+        instagramCaption:
+          type: ["string", "null"]
+        linkedinPost:
+          type: ["string", "null"]
+        xPost:
+          type: ["string", "null"]
+        hashtags:
+          type: ["string", "null"]
+
+    ContentGeneration:
+      type: object
+      required:
+        - id
+        - topic
+        - platforms
+        - sections
+        - createdAt
+      properties:
+        id:
+          type: number
+        topic:
+          type: string
+        platforms:
+          type: array
+          items:
+            $ref: "#/components/schemas/Platform"
+        tone:
+          type: ["string", "null"]
+        sections:
+          $ref: "#/components/schemas/GeneratedSections"
+        createdAt:
+          type: string
+          format: date-time
+
+    ContentHistoryResponse:
+      type: object
+      required:
+        - items
+        - total
+        - page
+        - limit
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentGeneration"
+        total:
+          type: number
+        page:
+          type: number
+        limit:
+          type: number
+
+    PlatformStat:
+      type: object
+      required:
+        - platform
+        - count
+      properties:
+        platform:
+          $ref: "#/components/schemas/Platform"
+        count:
+          type: number
+
+    ContentStats:
+      type: object
+      required:
+        - totalGenerations
+        - generationsThisWeek
+        - platformBreakdown
+        - recentTopics
+      properties:
+        totalGenerations:
+          type: number
+        generationsThisWeek:
+          type: number
+        platformBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlatformStat"
+        recentTopics:
+          type: array
+          items:
+            type: string
