@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 export const contentGenerationsTable = pgTable("content_generations", {
   id: serial("id").primaryKey(),
+  userId: text("user_id"),
   topic: text("topic").notNull(),
   platforms: jsonb("platforms").notNull().$type<string[]>(),
   tone: text("tone"),

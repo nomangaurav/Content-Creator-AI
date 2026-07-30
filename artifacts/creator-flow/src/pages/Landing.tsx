@@ -22,11 +22,11 @@ export function Landing() {
             <a href="#pricing" className="hover:text-foreground transition-colors">Pricing</a>
           </nav>
           <div className="flex items-center gap-4">
-            <Link href="/dashboard" className="text-sm font-medium hover:text-primary transition-colors hidden sm:block">
+            <Link href="/sign-in" className="text-sm font-medium hover:text-primary transition-colors hidden sm:block">
               Log in
             </Link>
             <Button asChild className="rounded-full px-6">
-              <Link href="/generate">Get Started</Link>
+              <Link href="/sign-up">Get Started</Link>
             </Button>
           </div>
         </div>
@@ -59,7 +59,7 @@ export function Landing() {
               
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                 <Button size="lg" asChild className="rounded-full px-8 h-14 text-base w-full sm:w-auto">
-                  <Link href="/generate">
+                  <Link href="/sign-up">
                     Start Creating <ArrowRight className="w-5 h-5 ml-2" />
                   </Link>
                 </Button>
@@ -154,7 +154,7 @@ export function Landing() {
                 </div>
                 <div className="w-full md:w-auto">
                   <Button size="lg" className="w-full md:w-[200px] h-14 rounded-xl text-lg font-semibold shadow-[0_0_40px_rgba(139,92,246,0.3)]">
-                    <Link href="/generate">Start Free Trial</Link>
+                    <Link href="/sign-up">Start Free Trial</Link>
                   </Button>
                   <p className="text-xs text-muted-foreground mt-4 text-center">No credit card required for 7 days.</p>
                 </div>
