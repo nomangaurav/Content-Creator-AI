@@ -1,6 +1,6 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { getAuth } from "@clerk/express";
-import OpenAI from "openai";
+import { GoogleGenAI } from "@google/genai";
 import { db, contentGenerationsTable } from "@workspace/db";
 import { desc, count, gte, eq, sql, and } from "drizzle-orm";
 import {
@@ -36,11 +36,11 @@ async function generateWithAI(
   platforms: string[],
   tone?: string | null,
 ): Promise<Record<string, string | null>> {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
 
   if (apiKey) {
     try {
-      const client = new OpenAI({ apiKey });
+      const ai = new GoogleGenAI({ apiKey });
 
       const platformInstructions: string[] = [];
       if (platforms.includes("youtube")) {
@@ -68,9 +68,9 @@ async function generateWithAI(
         `"hashtags": Exactly 12 highly relevant hashtags as a single space-separated string, each starting with #. Mix broad reach and niche tags.`,
       );
 
-      const systemPrompt = `You are a world-class social media content strategist who creates platform-native content that genuinely resonates. You write with personality, specificity, and platform-awareness. You never use filler phrases like "In today's fast-paced world" or "In conclusion".`;
+      const prompt = `You are a world-class social media content strategist who creates platform-native content that genuinely resonates. Write with personality, specificity, and platform-awareness. Never use filler phrases like "In today's fast-paced world" or "In conclusion".
 
-      const userPrompt = `Create high-quality content for this topic: "${topic}"
+Create high-quality content for this topic: "${topic}"
 Tone/Style: ${tone || "Professional yet conversational, engaging, and authentic"}
 
 Return a JSON object with ONLY these fields:
@@ -79,21 +79,18 @@ ${platformInstructions.map((p) => `- ${p}`).join("\n")}
 Rules:
 - Each piece must feel genuinely native to its platform
 - Make content specific to the exact topic — no generic platitudes
-- X post MUST be under 280 characters — count carefully
+- X post MUST be under 280 characters — count carefully`;
 
-Return ONLY valid JSON. No markdown fences, no explanation.`;
-
-      const response = await client.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        response_format: { type: "json_object" },
-        max_tokens: 4096,
+      const response = await ai.models.generateContent({
+        model: "gemini-2.0-flash",
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          maxOutputTokens: 8192,
+        },
       });
 
-      const raw = response.choices[0]?.message?.content ?? "{}";
+      const raw = response.text ?? "{}";
       const parsed = JSON.parse(raw);
       return {
         videoHook: parsed.videoHook ?? null,
@@ -104,7 +101,7 @@ Return ONLY valid JSON. No markdown fences, no explanation.`;
         hashtags: parsed.hashtags ?? null,
       };
     } catch (err) {
-      console.error("OpenAI generation error, falling back to demo:", err);
+      console.error("Gemini generation error, falling back to demo:", err);
     }
   }
 
